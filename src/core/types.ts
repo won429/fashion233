@@ -7,6 +7,8 @@ export type Draw = {
   sales: number;
   /** 1~5등 당첨자 수 */
   winners: number[];
+  /** 1~5등 한 사람이 받는 당첨금. 보관함이 생긴 1255회부터 있다. */
+  prizes?: number[];
 };
 export type Constraints = { fixed: number[]; excluded: number[] };
 export type MethodId = "unpopular" | "analysis" | "hot" | "cold" | "balanced" | "random";

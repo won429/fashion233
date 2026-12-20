@@ -24,7 +24,7 @@ export async function runUpdate(dir: string, fetchFn: typeof fetch, today: Date)
   const old = await readJson<Partial<Derived>>(derivedPath, {});
   const draws = await fetchDraws(fetchFn, today, previous);
   const lastDraw = draws[draws.length - 1].no;
-  if (draws.length === previous.length && old.lastDraw === lastDraw) {
+  if (JSON.stringify(draws) === JSON.stringify(previous) && old.lastDraw === lastDraw) {
     // 출처가 멈춘 것을 성공으로 넘기면 아무도 모르므로 실패로 알린다.
     if (lastDraw < dueDraw(today)) throw new Error(`${lastDraw + 1}회가 아직 어느 출처에도 없음`);
     return "unchanged";

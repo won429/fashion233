@@ -43,7 +43,7 @@ export async function startApp(root: HTMLElement, options: Partial<AppOptions> =
       else button.removeAttribute("aria-current");
     }
     if (id === "recommend") screen = mountRecommend(main, data, state, { rng, play, notice });
-    else if (id === "archive") mountArchive(main, () => open("recommend"));
+    else if (id === "archive") mountArchive(main, data.draws, () => open("recommend"));
     else mountStats(main, data);
     scrollTo?.(0, 0);
   };

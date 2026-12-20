@@ -95,6 +95,16 @@ header .sub { margin-top: 4px; }
 .saved-head { display: flex; align-items: start; gap: 12px; margin-bottom: 12px; }
 .saved-games { display: grid; gap: 10px; }
 .erase { flex: none; margin-top: -8px; color: var(--hint); font-size: 14px; }
+/* 맞은 번호는 빨간 테두리, 틀린 번호는 연한 회색 */
+.ball.hit { border: 2.5px solid #e42939; padding: 2px; background-clip: content-box; font-size: 14px; }
+.ball.miss { background: var(--line); color: var(--hint); }
+.saved .game .sub { color: #d22030; font-weight: 600; margin-top: 3px; }
+.outcome, .waiting { margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: var(--ground); color: var(--sub); }
+.waiting { font-size: 13px; line-height: 19px; }
+.outcome small { display: block; margin-top: 2px; }
+.outcome-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.outcome strong { font-weight: 700; }
+.outcome.win { background: #fff0f1; } .outcome.win strong { color: #d22030; }
 
 .draws { display: grid; gap: 14px; margin: 14px 0 16px; }
 .draw p { margin-bottom: 5px; }
@@ -132,5 +142,5 @@ thead th { font-size: 13px; color: var(--hint); padding: 4px 0; }
 .sheet-error { color: #d22030; font-size: 14px; line-height: 20px; }
 .sheet-error:empty { display: none; }
 
-@media (max-width: 350px) { .lines { column-gap: 14px; } .line { gap: 2px; } .line .ball { font-size: 10px; } .ball { width: 32px; height: 32px; font-size: 14px; } .card { padding: 16px; } .game { gap: 8px; } .segments button { font-size: 14px; } .heat { gap: 3px; } .drawing { grid-template-rows: 40px auto auto minmax(0, 1fr) auto; } }
+@media (max-width: 350px) { .ball.hit { font-size: 12px; } .lines { column-gap: 14px; } .line { gap: 2px; } .line .ball { font-size: 10px; } .ball { width: 32px; height: 32px; font-size: 14px; } .card { padding: 16px; } .game { gap: 8px; } .segments button { font-size: 14px; } .heat { gap: 3px; } .drawing { grid-template-rows: 40px auto auto minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; } }

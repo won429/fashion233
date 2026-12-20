@@ -16,11 +16,12 @@ const official = (list: Draw[]) => ({
       ltEpsd: d.no, ltRflYmd: d.date.replaceAll("-", ""), bnsWnNo: d.bonus, wholEpsdSumNtslAmt: d.sales,
       ...Object.fromEntries(d.numbers.map((n, i) => [`tm${i + 1}WnNo`, n])),
       ...Object.fromEntries(d.winners.map((n, i) => [`rnk${i + 1}WnNope`, n])),
+      ...Object.fromEntries((d.prizes ?? []).map((n, i) => [`rnk${i + 1}WnAmt`, n])),
     })),
   },
 });
 const mirror = (list: Draw[]) =>
-  list.map((d) => ({ draw_no: d.no, date: `${d.date}T00:00:00Z`, numbers: d.numbers, bonus_no: d.bonus, total_sales_amount: d.sales, divisions: d.winners.map((winners) => ({ winners })) }));
+  list.map((d) => ({ draw_no: d.no, date: `${d.date}T00:00:00Z`, numbers: d.numbers, bonus_no: d.bonus, total_sales_amount: d.sales, divisions: d.winners.map((winners, i) => ({ winners, prize: d.prizes?.[i] })) }));
 const server = (o: unknown, m: unknown) =>
   vi.fn(async (url: string | URL | Request) => {
     const body = String(url) === MIRROR_URL ? m : o;
@@ -30,7 +31,7 @@ const server = (o: unknown, m: unknown) =>
 
 describe("파서", () => {
   test("두 출처를 같은 값으로 바꾼다", () => {
-    const want = { no: 1255, date: "2026-12-19", numbers: [4, 14, 16, 23, 31, 45], bonus: 27, sales: 118753945000, winners: [14, 73, 3266, 165982, 2604574] };
+    const want = { no: 1255, date: "2026-12-19", numbers: [4, 14, 16, 23, 31, 45], bonus: 27, sales: 118753945000, winners: [14, 73, 3266, 165982, 2604574], prizes: [2038660849, 65162676, 1456484, 50000, 5000] };
     expect(parseOfficial(official([last]))).toEqual([want]);
     expect(parseMirror(mirror([last]))).toEqual([want]);
   });
@@ -38,6 +39,10 @@ describe("파서", () => {
     expect(parseOfficial(official([...draws.slice(0, 3)].reverse())).map((d) => d.no)).toEqual([1, 2, 3]);
     expect(parseMirror([{ ...mirror([last])[0], divisions: [{}, { winners: 1 }] }])[0].winners).toEqual([0, 1, 0, 0, 0]);
   });
+});
+
+test("지난 회차에는 당첨금을 붙이지 않는다", () => {
+  expect(parseOfficial({ data: { list: [{ ...official([draws[99]]).data.list[0], rnk1WnAmt: 5 }] } })[0]).not.toHaveProperty("prizes");
 });
 
 describe("출처 선택", () => {
@@ -76,8 +81,15 @@ describe("검사", () => {
     ["기존보다 적음", draws.slice(0, -1)],
     ["판매액 없음", edit({ sales: 0 })],
     ["5등 없음", edit({ winners: [14, 73, 3266, 165982, 0] })],
+    ["당첨금 없음", edit({ prizes: undefined })],
+    ["당첨자가 있는데 당첨금이 빔", edit({ prizes: [0, 65162676, 1456484, 50000, 5000] })],
     ["날짜 이상", edit({ date: "2026-13-99" })],
   ])("%s이면 막는다", (_n, next) => expect(() => validateDraws(next as Draw[], draws)).toThrow());
+});
+
+test("1등이 없으면 1등 당첨금이 비어도 통과한다", () => {
+  const next = [...draws.slice(0, -1), { ...last, winners: [0, 73, 3266, 165982, 2604574], prizes: [0, 65162676, 1456484, 50000, 5000] }];
+  expect(() => validateDraws(next, draws)).not.toThrow();
 });
 
 describe("runUpdate", () => {
@@ -104,6 +116,14 @@ describe("runUpdate", () => {
     expect(read("draws.json")).toBe(before);
     // 토요일 낮에는 아직 추첨 전이다.
     expect(await runUpdate(dir, server(official(draws), mirror(draws)), new Date("2026-12-26T05:00:00Z"))).toBe("unchanged");
+  });
+  test("회차 수가 같아도 당첨 정보가 채워졌으면 다시 쓴다", async () => {
+    const short = draws.slice(0, 103);
+    const early = [...short.slice(0, -1), { ...short[102], winners: [0, ...short[102].winners.slice(1)] }];
+    writeFileSync(join(dir, "draws.json"), JSON.stringify(early));
+    writeFileSync(join(dir, "derived.json"), JSON.stringify({ lastDraw: 103 }));
+    expect(await runUpdate(dir, server(official(short), ""), new Date("2004-11-21T00:00:00Z"))).toBe("updated");
+    expect(JSON.parse(read("draws.json"))).toEqual(short);
   });
   test("새 회차가 있으면 두 파일을 새로 쓴다", async () => {
     const short = draws.slice(0, 103);

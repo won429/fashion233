@@ -1,5 +1,5 @@
 import type { Draw } from "../src/core/types.ts";
-import { validateDraws } from "./validate.ts";
+import { FIRST_PRIZED, validateDraws } from "./validate.ts";
 
 export const MIRROR_URL = "https://smok95.github.io/lotto/results/all.json";
 const officialUrl = (last: number) =>
@@ -12,7 +12,10 @@ const TIMEOUT = 30_000;
 export const dueDraw = (today: Date) => Math.floor((today.getTime() - Date.parse("2002-12-08T00:00:00+09:00")) / WEEK) + 1;
 
 type OfficialRow = Record<string, number> & { ltRflYmd: string };
-type MirrorRow = { draw_no: number; date: string; numbers: number[]; bonus_no: number; total_sales_amount?: number; divisions: { winners?: number }[] };
+type MirrorRow = { draw_no: number; date: string; numbers: number[]; bonus_no: number; total_sales_amount?: number; divisions: { winners?: number; prize?: number }[] };
+
+const prized = (no: number, prize: (rank: number) => number | undefined) =>
+  no >= FIRST_PRIZED ? { prizes: [1, 2, 3, 4, 5].map((rank) => prize(rank) ?? 0) } : {};
 
 const tidy = (draws: Draw[]) =>
   draws.map((d) => ({ ...d, numbers: [...d.numbers].sort((a, b) => a - b) })).sort((a, b) => a.no - b.no);
@@ -27,6 +30,7 @@ export function parseOfficial(json: unknown): Draw[] {
       bonus: r.bnsWnNo,
       sales: r.wholEpsdSumNtslAmt ?? 0,
       winners: [1, 2, 3, 4, 5].map((i) => r[`rnk${i}WnNope`] ?? 0),
+      ...prized(r.ltEpsd, (rank) => r[`rnk${rank}WnAmt`]),
     })),
   );
 }
@@ -40,6 +44,7 @@ export function parseMirror(json: unknown): Draw[] {
       bonus: r.bonus_no,
       sales: r.total_sales_amount ?? 0,
       winners: [0, 1, 2, 3, 4].map((i) => r.divisions[i]?.winners ?? 0),
+      ...prized(r.draw_no, (rank) => r.divisions[rank - 1]?.prize),
     })),
   );
 }

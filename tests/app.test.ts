@@ -259,6 +259,39 @@ describe("보관함", () => {
     await click("보관함");
     expect(entries()).toHaveLength(1);
   });
+  describe("당첨 확인", () => {
+    const before = new Date("2026-12-19T10:00:00Z"); // 1255회 판매 마감 전
+    const open = async (list: number[][], at = before) => { addSaved("random", list, at); await start(); await click("보관함"); };
+    const marks = (cls: string) => [...root.querySelectorAll(".game")].map((g) => [...g.querySelectorAll(`.ball.${cls}`)].map((b) => Number(b.textContent)));
+    test("맞은 번호와 틀린 번호, 등수와 당첨금을 보여준다", async () => {
+      await open([[4, 14, 16, 23, 1, 2], [1, 2, 3, 4, 14, 16], [5, 6, 7, 14, 16, 31], [1, 2, 3, 4, 5, 27]]);
+      expect(marks("hit")).toEqual([[4, 14, 16, 23], [4, 14, 16], [14, 16, 31], [4]]);
+      expect(marks("miss")).toEqual([[1, 2], [1, 2, 3], [5, 6, 7], [1, 2, 3, 5, 27]]);
+      expect(root.querySelector(".outcome")!.textContent).toContain("4등, 5등 2게임 당첨");
+      expect(root.querySelector(".outcome")!.textContent).toContain("60,000원");
+      expect(text()).toContain("1255회 당첨번호 4, 14, 16, 23, 31, 45 보너스 27");
+      expect([...root.querySelectorAll(".game")].map((g) => g.querySelector(".sub")?.textContent ?? "")).toEqual(["4등 50,000원", "5등 5,000원", "5등 5,000원", ""]);
+      expect(text()).not.toContain("세금");
+      expect(root.querySelector(".ball.hit")!.getAttribute("aria-label")).toBe("4번 맞음");
+    });
+    test("큰 당첨금은 세금을 떼기 전 금액이라고 알린다", async () => {
+      await open([[4, 14, 16, 23, 31, 45]]);
+      expect(text()).toContain("1등 당첨");
+      expect(text()).toContain("2,038,660,849원");
+      expect(text()).toContain("세금을 떼기 전 금액이에요");
+    });
+    test("하나도 당첨되지 않으면 낙첨이다", async () => {
+      await open([[1, 2, 3, 5, 6, 7]]);
+      expect(root.querySelector(".outcome")!.textContent).toContain("낙첨");
+      expect(marks("hit")).toEqual([[]]);
+    });
+    test("추첨 전이면 기다리는 회차를 알리고 공을 그대로 둔다", async () => {
+      await open([[4, 14, 16, 23, 31, 45]], new Date("2026-12-19T11:00:00Z"));
+      expect(text()).toContain("1256회(12월 26일) 추첨을 기다리고 있어요");
+      expect(root.querySelector(".outcome")).toBeNull();
+      expect([marks("hit"), marks("miss")]).toEqual([[[]], [[]]]);
+    });
+  });
   test("비어 있으면 번호를 뽑으러 갈 수 있다", async () => {
     await start();
     await click("보관함");

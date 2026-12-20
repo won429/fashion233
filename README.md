@@ -19,7 +19,7 @@ npm run dev
 
 ## 배포
 
-`main`에 올리면 GitHub Actions가 GitHub Pages에 배포합니다. 매주 일요일과 월요일 오전 9시(한국 시간)에는 당첨번호도 갱신합니다. 저장소의 Settings > Pages에서 Source를 GitHub Actions로 한 번 바꿔야 합니다.
+`main`에 올리면 GitHub Actions가 GitHub Pages에 배포합니다. 매주 토요일 오후 10시 30분과 일요일, 월요일 오전 9시(한국 시간)에는 당첨번호도 갱신합니다. 저장소의 Settings > Pages에서 Source를 GitHub Actions로 한 번 바꿔야 합니다.
 
 ## 출처
 
