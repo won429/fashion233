@@ -1,0 +1,57 @@
+name: 당첨번호 갱신과 배포
+
+on:
+  schedule:
+    # 한국 시간 일요일과 월요일 오전 9시. 월요일은 일요일 갱신이 실패했을 때를 위한 것이다.
+    - cron: "0 0 * * 0"
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-deploy
+  cancel-in-progress: false
+
+jobs:
+  update-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: 당첨번호 갱신
+        if: github.event_name != 'push'
+        run: npm run update-data
+      - run: npm test
+      - run: npm run build
+      - name: 바뀐 데이터 저장
+        if: github.event_name != 'push'
+        run: |
+          git add public/data
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "data: update lotto draws"
+            git push
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
