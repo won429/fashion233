@@ -14,7 +14,7 @@ const derived = {
 const okFetch = (async (u: string) => new Response(JSON.stringify(String(u).includes("draws") ? draws : derived))) as unknown as typeof fetch;
 let root: HTMLElement;
 const start = async (o: Partial<AppOptions> = {}) => {
-  await startApp(root, { fetchFn: okFetch, rng: seededRng(5), now: new Date("2026-12-20T03:00:00Z"), play: async () => "done", ...o });
+  await startApp(root, { fetchFn: okFetch, rng: seededRng(5), now: new Date("2026-12-20T03:00:00Z"), play: async () => "done", prepare: () => {}, ...o });
 };
 const text = () => root.textContent ?? "";
 const button = (name: string | RegExp) => {
@@ -90,6 +90,24 @@ describe("추천", () => {
     await click("번호 뽑기");
     expect(play).not.toHaveBeenCalled();
     expect(games()).toHaveLength(5);
+  });
+  test("첫 화면이 뜨면 추첨기를 미리 준비한다", async () => {
+    vi.useFakeTimers();
+    const prepare = vi.fn(() => expect(text()).toContain("번호 뽑기"));
+    await start({ prepare });
+    expect(prepare).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(prepare).toHaveBeenCalledOnce();
+  });
+  test("동작 줄이기를 켰으면 추첨기를 준비하지 않는다", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.useFakeTimers();
+    const prepare = vi.fn();
+    await start({ prepare });
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(prepare).not.toHaveBeenCalled();
   });
   test("결과에서 방식을 바꾸러 돌아간다", async () => {
     await start();

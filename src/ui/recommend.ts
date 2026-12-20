@@ -25,7 +25,7 @@ export const initialState = (): RecommendState => ({ row: "unpopular", stat: "ho
 export const formatCopy = (m: MethodId, games: Game[]) =>
   [METHOD_LABELS[m], ...games.map((g) => g.numbers.join(", "))].join("\n");
 
-const calmMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calmMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function mountRecommend(root: HTMLElement, data: AppData, state: RecommendState, { rng, play, notice }: RecommendOptions): Screen {
   const ctx = { draws: data.draws, popularity: data.derived.popularity };

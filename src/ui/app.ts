@@ -1,16 +1,18 @@
 import { cryptoRng } from "../core/rng.ts";
 import type { Rng } from "../core/types.ts";
-import { playMachine } from "../machine/index.ts";
+import { playMachine, prepareMachine } from "../machine/index.ts";
 import { isStale, loadData, type AppData } from "./data.ts";
 import { emoji, h } from "./dom.ts";
-import { initialState, mountRecommend, type Screen } from "./recommend.ts";
+import { calmMotion, initialState, mountRecommend, type Screen } from "./recommend.ts";
 import { mountStats } from "./stats.ts";
 
-export type AppOptions = { fetchFn: typeof fetch; rng: Rng; now: Date; play: typeof playMachine };
+export type AppOptions = { fetchFn: typeof fetch; rng: Rng; now: Date; play: typeof playMachine; prepare: () => unknown };
+/** 첫 화면과 글꼴이 먼저 뜬 뒤에 추첨기를 준비한다. */
+const PREPARE_DELAY = 250;
 type Tab = "recommend" | "stats";
 
 export async function startApp(root: HTMLElement, options: Partial<AppOptions> = {}): Promise<void> {
-  const { fetchFn = (...a) => fetch(...a), rng = cryptoRng, now = new Date(), play = playMachine } = options;
+  const { fetchFn = (...a) => fetch(...a), rng = cryptoRng, now = new Date(), play = playMachine, prepare = prepareMachine } = options;
   root.replaceChildren(h("p", { class: "loading", role: "status" }, "당첨번호를 불러오고 있어요"));
   let data: AppData;
   try {
@@ -46,4 +48,5 @@ export async function startApp(root: HTMLElement, options: Partial<AppOptions> =
   addEventListener("popstate", () => current === "stats" && open("recommend"));
   open("recommend");
   root.replaceChildren(main, h("nav", { class: "tabs", "aria-label": "화면" }, tabs.recommend, tabs.stats));
+  if (!calmMotion()) setTimeout(prepare, PREPARE_DELAY);
 }

@@ -13,7 +13,7 @@ import { BALL } from "./physics.ts";
 const FLOOR = TRAY_Y - BALL - 0.12;
 const FOV = 26;
 /** 화면에 꼭 들어와야 하는 범위 */
-const FIT = { width: 2.62, height: 3.3, center: -0.44 };
+const FIT = { width: 2.62, height: 3.3, center: -0.56 };
 
 /** 공 둘레에 흰 숫자판 세 개가 있는 무늬. 어느 쪽으로 굴러도 번호가 보인다. 공 표면에 감기도록 경도와 위도로 그린다. */
 function ballTexture(number: number): CanvasTexture {

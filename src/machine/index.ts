@@ -1,8 +1,15 @@
 import { cryptoRng } from "../core/rng.ts";
 import { Drawing } from "./drawing.ts";
 import { createView2d } from "./view2d.ts";
+import { keepWarm } from "./warm.ts";
 
-export type View = { render(drawing: Drawing): void; resize(width: number, height: number): void; dispose(): void };
+export type View = {
+  render(drawing: Drawing): void;
+  resize(width: number, height: number): void;
+  dispose(): void;
+  /** 다시 쓸 수 없게 된 화면을 버린다. 없으면 dispose로 충분하다. */
+  discard?(reason: "slow" | "lost"): void;
+};
 export type CreateView = (host: HTMLElement) => View;
 export type PlayOptions = {
   /** 공이 출구로 나올 때마다 부른다. */
@@ -21,11 +28,13 @@ const SAMPLE_FRAMES = 40;
 const SLOW_FRAME = 50;
 
 const timeout = (ms: number) => new Promise<never>((_, reject) => setTimeout(() => reject(new Error("시간 초과")), ms));
-const import3d = async (): Promise<CreateView> => (await import("./view3d.ts")).createView3d;
+const warm = keepWarm(async () => (await import("./view3d.ts")).createView3d);
+/** 추첨기를 바로 띄울 수 있게 3D 화면을 미리 만든다. */
+export const prepareMachine = warm.prepare;
 
 /** 정해진 번호를 추첨기로 보여준다. 끝나거나 건너뛰면 화면을 정리하고 끝난다. */
 export async function playMachine(host: HTMLElement, numbers: number[], options: PlayOptions): Promise<"done" | "skipped"> {
-  const { onDraw, onComplete, signal, load3d = import3d, load2d = createView2d } = options;
+  const { onDraw, onComplete, signal, load3d = warm.load3d, load2d = createView2d } = options;
   const aborted = new Promise<"skipped">((resolve) => {
     if (signal?.aborted) resolve("skipped");
     signal?.addEventListener("abort", () => resolve("skipped"), { once: true });
@@ -51,8 +60,9 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
 
   const drawing = new Drawing(numbers, cryptoRng);
   const resize = () => view.resize(host.clientWidth, host.clientHeight);
-  const use2d = () => {
-    view.dispose();
+  const use2d = (reason: "slow" | "lost") => {
+    if (view.discard) view.discard(reason);
+    else view.dispose();
     view = load2d(host);
     is3d = false;
     resize();
@@ -63,7 +73,7 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
   // 그래픽 장치가 끊기면 화면이 멈추므로 2D로 잇는다.
   const lost = (e: Event) => {
     e.preventDefault();
-    if (is3d) use2d();
+    if (is3d) use2d("lost");
   };
   host.addEventListener("webglcontextlost", lost, true);
 
@@ -80,7 +90,7 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
         gaps.push(gap);
         if (gaps.length === WARMUP_FRAMES + SAMPLE_FRAMES) {
           const sample = gaps.slice(WARMUP_FRAMES).sort((a, b) => a - b);
-          if (sample[SAMPLE_FRAMES / 2] > SLOW_FRAME) use2d();
+          if (sample[SAMPLE_FRAMES / 2] > SLOW_FRAME) use2d("slow");
         }
       }
       drawing.step(Math.min(gap, 100) / 1000);

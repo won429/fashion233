@@ -1,6 +1,16 @@
 import type { Rng } from "./types.ts";
 
-export const cryptoRng: Rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+// 하나씩 요청하면 후보 10,000개를 만들 때 대부분의 시간을 쓴다.
+const pool = new Uint32Array(4096);
+let used = pool.length;
+
+export const cryptoRng: Rng = () => {
+  if (used === pool.length) {
+    crypto.getRandomValues(pool);
+    used = 0;
+  }
+  return pool[used++] / 2 ** 32;
+};
 
 /** mulberry32. 검증 결과를 재현할 때만 쓴다. */
 export function seededRng(seed: number): Rng {
