@@ -49,7 +49,7 @@ export function mountStats(root: HTMLElement, { draws, derived }: AppData): void
     board,
     h("section", { class: "card" },
       h("h2", {}, "방식별로 얼마나 맞았을까요?"),
-      h("p", { class: "sub" }, "101회부터 회차마다 100게임씩 뽑아 비교했어요"),
+      h("p", { class: "sub" }, `101회부터 ${derived.lastDraw}회까지, 방식마다 모두 ${derived.backtest[0].games.toLocaleString("ko-KR")}게임을 뽑아 비교했어요`),
       h("table", {},
         h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "방식"), h("th", { scope: "col" }, "평균"), h("th", { scope: "col" }, "3개 이상"))),
         h("tbody", {}, ...derived.backtest.map((r) => line(SHORT[r.method], r.avgMatches, r.threePlusRate)), line("이론값", THEORY.avg, THEORY.three, "theory"))),

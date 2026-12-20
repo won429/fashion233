@@ -10,7 +10,7 @@ import { draws } from "./helpers.ts";
 
 const derived = {
   lastDraw: 1255, popularity: fitPopularity(draws), leastPopularRatio: 0.9182,
-  backtest: (["unpopular", "analysis", "hot", "cold", "balanced", "random"] as const).map((method) => ({ method, games: 100, avgMatches: 0.8031, threePlusRate: 0.02429 })),
+  backtest: (["unpopular", "analysis", "hot", "cold", "balanced", "random"] as const).map((method) => ({ method, games: 115500, avgMatches: 0.8031, threePlusRate: 0.02429 })),
 };
 const okFetch = (async (u: string) => new Response(JSON.stringify(String(u).includes("draws") ? draws : derived))) as unknown as typeof fetch;
 let root: HTMLElement;
@@ -445,6 +445,7 @@ describe("통계", () => {
     expect(rows).toHaveLength(7);
     expect(rows[0]).toEqual(["비인기 조합형", "0.80개", "2.43%"]);
     expect(rows[6]).toEqual(["이론값", "0.80개", "2.38%"]);
+    expect(text()).toContain("101회부터 1255회까지, 방식마다 모두 115,500게임을 뽑아 비교했어요");
     expect(text()).toContain("방식별 차이는 우연이에요");
     expect(text()).toContain("기대치의 92%");
   });
