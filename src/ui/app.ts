@@ -1,6 +1,7 @@
 import { cryptoRng } from "../core/rng.ts";
 import type { Rng } from "../core/types.ts";
 import { playMachine, prepareMachine } from "../machine/index.ts";
+import { mountArchive } from "./archive.ts";
 import { isStale, loadData, type AppData } from "./data.ts";
 import { emoji, h } from "./dom.ts";
 import { calmMotion, initialState, mountRecommend, type Screen } from "./recommend.ts";
@@ -9,7 +10,7 @@ import { mountStats } from "./stats.ts";
 export type AppOptions = { fetchFn: typeof fetch; rng: Rng; now: Date; play: typeof playMachine; prepare: () => unknown };
 /** 첫 화면과 글꼴이 먼저 뜬 뒤에 추첨기를 준비한다. */
 const PREPARE_DELAY = 250;
-type Tab = "recommend" | "stats";
+type Tab = "recommend" | "archive" | "stats";
 
 export async function startApp(root: HTMLElement, options: Partial<AppOptions> = {}): Promise<void> {
   const { fetchFn = (...a) => fetch(...a), rng = cryptoRng, now = new Date(), play = playMachine, prepare = prepareMachine } = options;
@@ -30,8 +31,8 @@ export async function startApp(root: HTMLElement, options: Partial<AppOptions> =
   const state = initialState();
   let screen: Screen | null = null;
   let current: Tab | null = null;
-  const tab = (id: Tab, icon: "clover" | "chart", name: string) => h("button", { type: "button", onclick: () => open(id) }, emoji(icon, 20), name);
-  const tabs = { recommend: tab("recommend", "clover", "추천"), stats: tab("stats", "chart", "통계") };
+  const tab = (id: Tab, icon: "clover" | "box" | "chart", name: string) => h("button", { type: "button", onclick: () => open(id) }, emoji(icon, 20), name);
+  const tabs = { recommend: tab("recommend", "clover", "추천"), archive: tab("archive", "box", "보관함"), stats: tab("stats", "chart", "통계") };
   const open = (id: Tab) => {
     if (id === current) return scrollTo?.(0, 0);
     current = id;
@@ -42,11 +43,12 @@ export async function startApp(root: HTMLElement, options: Partial<AppOptions> =
       else button.removeAttribute("aria-current");
     }
     if (id === "recommend") screen = mountRecommend(main, data, state, { rng, play, notice });
+    else if (id === "archive") mountArchive(main, () => open("recommend"));
     else mountStats(main, data);
     scrollTo?.(0, 0);
   };
-  addEventListener("popstate", () => current === "stats" && open("recommend"));
+  addEventListener("popstate", () => current !== "recommend" && open("recommend"));
   open("recommend");
-  root.replaceChildren(main, h("nav", { class: "tabs", "aria-label": "화면" }, tabs.recommend, tabs.stats));
+  root.replaceChildren(main, h("nav", { class: "tabs", "aria-label": "화면" }, tabs.recommend, tabs.archive, tabs.stats));
   if (!calmMotion()) setTimeout(prepare, PREPARE_DELAY);
 }

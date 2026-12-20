@@ -48,7 +48,7 @@ describe("유리통 물리", () => {
 describe("추첨 순서", () => {
   const numbers = [1, 22, 25, 34, 35, 43];
   const play = (seed: number) => {
-    const d = new Drawing(numbers, seededRng(seed));
+    const d = new Drawing([numbers], seededRng(seed));
     const seen: number[][] = [];
     let t = 0;
     while (d.phase !== "done" && t < 30) {
@@ -79,6 +79,35 @@ describe("추첨 순서", () => {
   test("나오는 순서는 매번 다르다", () => {
     const orders = new Set([1, 2, 3, 4, 5].map((s) => String(play(s).d.drawn)));
     expect(orders.size).toBeGreaterThan(1);
+  });
+  test("여러 게임이면 공을 통에 돌려놓고 이어서 뽑는다", () => {
+    const list = [numbers, [1, 2, 3, 4, 5, 6], [7, 14, 22, 30, 38, 45], [1, 22, 25, 34, 35, 43], [10, 20, 30, 40, 41, 42]];
+    for (let seed = 0; seed < 8; seed++) {
+      const d = new Drawing(list, seededRng(seed));
+      const got: number[][] = list.map(() => []);
+      const ends: number[] = [];
+      let t = 0;
+      while (d.phase !== "done" && t < 60) {
+        const before = d.phase;
+        d.step(frame);
+        t += frame;
+        got[d.game] = [...d.drawn];
+        if (d.phase === "sorting" && before !== "sorting") ends.push(t);
+        if (d.phase === "returning") {
+          // 선반에서 돌아가는 공끼리 뚫고 지나가지 않는다.
+          const out = d.globe.balls.filter((b) => b.out && b.z > 1);
+          out.forEach((a, i) => out.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeGreaterThan(BALL * 2 * 0.85)));
+        }
+        if (d.phase === "mixing") expect(d.globe.balls.every((b) => !b.out)).toBe(true);
+        expect(inside({ ...d.globe, balls: d.globe.balls.filter((b) => !b.out) } as Globe)).toBeLessThan(GLOBE - BALL + 0.05);
+      }
+      expect(d.phase).toBe("done");
+      expect(got.map((g) => [...g].sort((a, b) => a - b))).toEqual(list);
+      expect(ends).toHaveLength(5);
+      // 두 번째 게임부터는 빠르게 넘어간다.
+      ends.slice(1).forEach((e, i) => expect(e - ends[i]).toBeLessThan(7.5));
+      expect(t).toBeLessThan(40);
+    }
   });
   test("자리를 바꿀 때 공끼리 뚫고 지나가지 않는다", () => {
     const permute = (a: number[]): number[][] => (a.length < 2 ? [a] : a.flatMap((x, i) => permute([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])));

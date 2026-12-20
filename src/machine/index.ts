@@ -12,10 +12,12 @@ export type View = {
 };
 export type CreateView = (host: HTMLElement) => View;
 export type PlayOptions = {
+  /** 게임마다 공을 섞기 시작할 때 부른다. game은 0부터 센다. */
+  onStart?: (game: number) => void;
   /** 공이 출구로 나올 때마다 부른다. */
-  onDraw: (number: number, order: number) => void;
-  /** 자리를 정리하기 시작할 때 부른다. */
-  onComplete?: () => void;
+  onDraw: (number: number, order: number, game: number) => void;
+  /** 게임마다 자리를 정리하기 시작할 때 부른다. */
+  onComplete?: (game: number) => void;
   signal?: AbortSignal;
   load3d?: () => Promise<CreateView>;
   load2d?: CreateView;
@@ -32,9 +34,9 @@ const warm = keepWarm(async () => (await import("./view3d.ts")).createView3d);
 /** 추첨기를 바로 띄울 수 있게 3D 화면을 미리 만든다. */
 export const prepareMachine = warm.prepare;
 
-/** 정해진 번호를 추첨기로 보여준다. 끝나거나 건너뛰면 화면을 정리하고 끝난다. */
-export async function playMachine(host: HTMLElement, numbers: number[], options: PlayOptions): Promise<"done" | "skipped"> {
-  const { onDraw, onComplete, signal, load3d = warm.load3d, load2d = createView2d } = options;
+/** 정해진 게임들을 추첨기로 차례로 보여준다. 끝나거나 건너뛰면 화면을 정리하고 끝난다. */
+export async function playMachine(host: HTMLElement, games: number[][], options: PlayOptions): Promise<"done" | "skipped"> {
+  const { onStart, onDraw, onComplete, signal, load3d = warm.load3d, load2d = createView2d } = options;
   const aborted = new Promise<"skipped">((resolve) => {
     if (signal?.aborted) resolve("skipped");
     signal?.addEventListener("abort", () => resolve("skipped"), { once: true });
@@ -58,7 +60,7 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
     return "skipped";
   }
 
-  const drawing = new Drawing(numbers, cryptoRng);
+  const drawing = new Drawing(games, cryptoRng);
   const resize = () => view.resize(host.clientWidth, host.clientHeight);
   const use2d = (reason: "slow" | "lost") => {
     if (view.discard) view.discard(reason);
@@ -80,6 +82,7 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
   let frame = 0;
   const finished = new Promise<"done">((resolve) => {
     let last = 0;
+    let game = 0;
     let shown = 0;
     let completed = false;
     const gaps: number[] = [];
@@ -94,15 +97,22 @@ export async function playMachine(host: HTMLElement, numbers: number[], options:
         }
       }
       drawing.step(Math.min(gap, 100) / 1000);
-      for (; shown < drawing.drawn.length; shown++) onDraw(drawing.drawn[shown], shown);
+      if (drawing.game !== game) {
+        game = drawing.game;
+        shown = 0;
+        completed = false;
+        onStart?.(game);
+      }
+      for (; shown < drawing.drawn.length; shown++) onDraw(drawing.drawn[shown], shown, game);
       if (!completed && drawing.phase === "sorting") {
         completed = true;
-        onComplete?.();
+        onComplete?.(game);
       }
       view.render(drawing);
       if (drawing.phase === "done") resolve("done");
       else frame = requestAnimationFrame(tick);
     };
+    onStart?.(0);
     frame = requestAnimationFrame(tick);
   });
 

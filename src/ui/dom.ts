@@ -1,4 +1,5 @@
 import { ballColor } from "../machine/palette.ts";
+import box from "../emoji/box.svg";
 import chart from "../emoji/chart.svg";
 import clover from "../emoji/clover.svg";
 import dice from "../emoji/dice.svg";
@@ -9,7 +10,7 @@ import sad from "../emoji/sad.svg";
 import scale from "../emoji/scale.svg";
 import shush from "../emoji/shush.svg";
 
-const EMOJI = { chart, clover, dice, fire, party, pin, sad, scale, shush };
+const EMOJI = { box, chart, clover, dice, fire, party, pin, sad, scale, shush };
 export type EmojiName = keyof typeof EMOJI;
 type Child = Node | string | false | null | undefined;
 type Props = Record<string, unknown>;

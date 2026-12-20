@@ -19,7 +19,7 @@ ol { list-style: none; padding: 0; }
 
 main { max-width: 440px; margin: 0 auto; padding: calc(36px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 header { position: relative; padding: 8px 8px 4px; }
-h1 { font-size: 26px; line-height: 36px; font-weight: 700; letter-spacing: -.02em; }
+h1 { font-size: clamp(22px, 6.9vw, 26px); line-height: 36px; font-weight: 700; letter-spacing: -.02em; }
 h1 .emoji { display: inline-block; vertical-align: -6px; }
 h2 { font-size: 19px; line-height: 27px; font-weight: 700; letter-spacing: -.01em; }
 .sub { font-size: 13px; line-height: 19px; color: var(--hint); }
@@ -71,6 +71,16 @@ header .sub { margin-top: 4px; }
 .view3d { width: 100%; height: 100%; }
 .machine canvas { display: block; width: 100%; height: 100%; }
 
+/* 추첨기 아래에서 게임이 완성될 때마다 한 줄씩 채운다. */
+.lines { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: 6px 18px; padding-top: 8px; }
+.line { display: flex; align-items: center; gap: 3px; }
+.line .letter { width: 13px; font-size: 13px; line-height: 22px; text-align: left; }
+.line.now .letter { color: var(--blue-deep); font-weight: 700; }
+.line i, .line .ball { width: clamp(18px, 5.5vw, 22px); height: clamp(18px, 5.5vw, 22px); border-radius: 50%; font-size: 11px; }
+.line i { background: var(--line); }
+.line .ball { transition: scale .35s var(--spring); }
+@starting-style { .line .ball { scale: .4; } }
+
 .ball { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #fff; font: 700 16px/1 var(--rounded); font-variant-numeric: tabular-nums; }
 .yellow { background: #ffc342; color: var(--text); } .blue { background: #2272eb; } .red { background: #e42939; } .gray { background: #6b7684; } .green { background: #02855a; }
 .balls { display: flex; align-items: center; gap: clamp(3px, 2.3vw, 9px); }
@@ -80,6 +90,11 @@ header .sub { margin-top: 4px; }
 .game .sub { margin-top: 5px; }
 .actions { display: flex; gap: 8px; }
 .manual textarea { display: block; width: 100%; margin-top: 12px; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--ground); color: inherit; font: inherit; resize: none; }
+
+.archive { display: grid; gap: 12px; }
+.saved-head { display: flex; align-items: start; gap: 12px; margin-bottom: 12px; }
+.saved-games { display: grid; gap: 10px; }
+.erase { flex: none; margin-top: -8px; color: var(--hint); font-size: 14px; }
 
 .draws { display: grid; gap: 14px; margin: 14px 0 16px; }
 .draw p { margin-bottom: 5px; }
@@ -99,7 +114,7 @@ thead th { font-size: 13px; color: var(--hint); padding: 4px 0; }
 .note { padding: 12px 14px; border-radius: 14px; background: var(--blue-soft); color: var(--blue-deep); font-size: 13px; line-height: 20px; }
 
 .failed { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 32px 20px 28px; }
-.failed h1 { font-size: 19px; line-height: 27px; } .failed .primary { margin-top: 8px; }
+.failed h1, .failed h2 { font-size: 19px; line-height: 27px; } .failed .primary { margin-top: 8px; }
 .loading { padding: 40vh 16px 0; text-align: center; color: var(--hint); }
 
 .tabs { position: fixed; z-index: 2; left: 50%; translate: -50% 0; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; padding: 6px; border-radius: 32px; background: rgb(250 251 252 / .72); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 6px 24px rgb(2 32 71 / .14); }
@@ -117,5 +132,5 @@ thead th { font-size: 13px; color: var(--hint); padding: 4px 0; }
 .sheet-error { color: #d22030; font-size: 14px; line-height: 20px; }
 .sheet-error:empty { display: none; }
 
-@media (max-width: 350px) { .ball { width: 32px; height: 32px; font-size: 14px; } .card { padding: 16px; } .game { gap: 8px; } .segments button { font-size: 14px; } .heat { gap: 3px; } .drawing { grid-template-rows: 40px auto auto minmax(0, 1fr) auto; } }
+@media (max-width: 350px) { .lines { column-gap: 14px; } .line { gap: 2px; } .line .ball { font-size: 10px; } .ball { width: 32px; height: 32px; font-size: 14px; } .card { padding: 16px; } .game { gap: 8px; } .segments button { font-size: 14px; } .heat { gap: 3px; } .drawing { grid-template-rows: 40px auto auto minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; } }
